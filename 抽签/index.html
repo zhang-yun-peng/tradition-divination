@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>观音灵签 — 抽签</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: "STSong", "Songti SC", "Noto Serif SC", "SimSun", "KaiTi", serif;
+    background: #2C1810;
+    color: #3D2010;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+  }
+  .app {
+    max-width: 480px; width: 100%;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 24px; padding-top: 24px;
+  }
+  .title {
+    color: #D4A854; font-size: clamp(1.4rem, 5vw, 2rem);
+    letter-spacing: 0.15em; text-align: center;
+  }
+  .subtitle { color: #A08050; font-size: clamp(0.8rem, 2.5vw, 0.95rem); text-align: center; }
+
+  /* 签筒 */
+  .tube-area { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; }
+  .tube {
+    width: clamp(140px, 38vw, 180px); height: clamp(220px, 55vw, 280px);
+    background: linear-gradient(135deg, #8B4513 0%, #A0522D 30%, #6B3410 70%, #5C2D0E 100%);
+    border-radius: 30px 30px 24px 24px;
+    position: relative;
+    box-shadow: inset 0 4px 20px rgba(0,0,0,0.5), 0 8px 32px rgba(0,0,0,0.4);
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 10px;
+    overflow: hidden;
+    transition: transform 0.1s;
+  }
+  .tube.shaking { animation: shake 0.6s ease-in-out; }
+  .tube::before {
+    content: ''; position: absolute; top: 6px; left: 8px; right: 8px; height: 8px;
+    background: linear-gradient(180deg, #C4A46C, #8B6914);
+    border-radius: 50%;
+  }
+  .sticks {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 2px; width: 60%;
+  }
+  .stick-tip {
+    width: clamp(28px, 8vw, 40px); height: clamp(10px, 3vw, 14px);
+    background: linear-gradient(180deg, #E8D5A3, #C4A46C);
+    border-radius: 50% 50% 2px 2px;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0) rotate(0); }
+    15% { transform: translateX(-12px) rotate(-4deg); }
+    30% { transform: translateX(10px) rotate(3deg); }
+    45% { transform: translateX(-8px) rotate(-2deg); }
+    60% { transform: translateX(6px) rotate(2deg); }
+    75% { transform: translateX(-4px) rotate(-1deg); }
+    90% { transform: translateX(2px) rotate(0.5deg); }
+  }
+
+  @keyframes stickFlyOut {
+    0% { transform: translateY(0) rotate(0); opacity: 1; }
+    30% { transform: translateY(-60px) rotate(-15deg); opacity: 1; }
+    100% { transform: translateY(-200px) rotate(-30deg); opacity: 0; }
+  }
+
+  @keyframes cardReveal {
+    0% { transform: rotateY(90deg) scale(0.8); opacity: 0; }
+    100% { transform: rotateY(0) scale(1); opacity: 1; }
+  }
+
+  .flying-stick {
+    position: absolute; top: 20px; z-index: 10;
+    width: 34px; height: 80px;
+    background: linear-gradient(180deg, #E8D5A3 0%, #D4B86C 40%, #C4A46C 100%);
+    border-radius: 4px 4px 0 0;
+    animation: stickFlyOut 0.7s ease-in forwards;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+
+  /* 按钮 */
+  .btn {
+    background: linear-gradient(180deg, #C41E1A, #8B0000);
+    color: #F5F0E8; border: 2px solid #D4A854; border-radius: 50px;
+    padding: 14px 48px; font-size: clamp(1rem, 3.5vw, 1.2rem);
+    font-family: inherit; letter-spacing: 0.1em;
+    cursor: pointer; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    min-height: 50px; min-width: 160px;
+    box-shadow: 0 4px 16px rgba(196,30,26,0.4);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:active { transform: scale(0.95); box-shadow: 0 2px 8px rgba(196,30,26,0.3); }
+  .btn:disabled { opacity: 0.5; pointer-events: none; }
+
+  /* 结果卡片 */
+  .result-card {
+    width: 100%; background: linear-gradient(180deg, #F5F0E8 0%, #E8DCC8 100%);
+    border-radius: 16px; padding: 24px 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    border: 3px solid #D4A854;
+    animation: cardReveal 0.5s ease-out;
+    display: none;
+  }
+  .result-card.show { display: block; }
+
+  .level-badge {
+    display: inline-block; padding: 6px 20px; border-radius: 20px;
+    font-size: clamp(1rem, 3.5vw, 1.2rem); font-weight: bold;
+    letter-spacing: 0.1em; margin-bottom: 12px;
+  }
+  .level-上上签 { background: #FFD700; color: #5C2D0E; }
+  .level-上签 { background: #FF6B6B; color: #fff; }
+  .level-中上签 { background: #FFA07A; color: #fff; }
+  .level-中签 { background: #87CEEB; color: #2C1810; }
+  .level-中下签 { background: #A0A0A0; color: #fff; }
+  .level-下签 { background: #696969; color: #ddd; }
+  .level-下下签 { background: #2C1810; color: #999; }
+
+  .stick-number { font-size: clamp(1.2rem, 4vw, 1.5rem); color: #8B0000; margin-bottom: 8px; }
+  .poem {
+    font-size: clamp(1rem, 3.5vw, 1.2rem); line-height: 2;
+    text-align: center; margin: 16px 0; padding: 16px;
+    background: rgba(212,168,84,0.1); border-left: 4px solid #D4A854;
+    border-radius: 0 8px 8px 0;
+  }
+  .poem-line { display: block; }
+  .interp { margin-top: 12px; }
+  .interp h4 { color: #8B0000; font-size: clamp(0.9rem, 3vw, 1rem); margin: 12px 0 4px; }
+  .interp p { font-size: clamp(0.85rem, 2.8vw, 0.95rem); line-height: 1.7; color: #5C3A1E; }
+  .story { margin-top: 12px; font-size: clamp(0.8rem, 2.5vw, 0.9rem); color: #A08050; font-style: italic; }
+  .story::before { content: '典故：'; }
+
+  .reset-link {
+    color: #D4A854; font-size: clamp(0.85rem, 2.8vw, 0.95rem);
+    cursor: pointer; text-decoration: underline;
+    -webkit-tap-highlight-color: transparent;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1 class="title">观音灵签</h1>
+  <p class="subtitle">诚心祷告，摇签问卜</p>
+
+  <div class="tube-area" id="tubeArea">
+    <div class="tube" id="tube">
+      <div class="sticks" id="sticks">
+        <div class="stick-tip"></div>
+        <div class="stick-tip"></div>
+        <div class="stick-tip"></div>
+        <div class="stick-tip"></div>
+        <div class="stick-tip"></div>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn" id="drawBtn" onclick="drawStick()">🎋 摇 签</button>
+
+  <div class="result-card" id="resultCard"></div>
+  <span class="reset-link" id="resetLink" onclick="resetDraw()" style="display:none">重新抽签</span>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

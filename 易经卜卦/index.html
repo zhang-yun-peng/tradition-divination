@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>易经卜卦 — 大衍筮法</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: "STSong", "Songti SC", "Noto Serif SC", "SimSun", "KaiTi", serif;
+    background: #2C1810; color: #3D2010;
+    min-height: 100vh; min-height: 100dvh;
+    display: flex; justify-content: center; align-items: flex-start;
+    padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+  }
+  .app { max-width: 480px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 20px; padding-top: 24px; }
+  .title { color: #D4A854; font-size: clamp(1.4rem, 5vw, 2rem); letter-spacing: 0.15em; text-align: center; }
+  .subtitle { color: #A08050; font-size: clamp(0.8rem, 2.5vw, 0.95rem); text-align: center; }
+
+  /* 蓍草展示 */
+  .stalks-container {
+    display: flex; flex-wrap: wrap; gap: 3px; justify-content: center;
+    padding: 16px; background: rgba(245,240,232,0.08); border-radius: 12px;
+    max-width: 100%;
+  }
+  .stalk {
+    width: clamp(6px, 2vw, 10px); height: clamp(28px, 9vw, 44px);
+    background: linear-gradient(180deg, #C4A46C, #8B6914);
+    border-radius: 3px; transition: all 0.3s;
+  }
+  .stalk.used { background: #5C3A1E; opacity: 0.2; }
+  .stalk.left { background: linear-gradient(180deg, #E8C860, #B8860B); }
+  .stalk.right { background: linear-gradient(180deg, #D4A854, #9B7620); }
+  .stalk.held { background: #C41E1A !important; }
+  .stalk.remainder { background: #808080 !important; opacity: 0.5; }
+
+  /* 过程展示 */
+  .process-log {
+    width: 100%; max-height: 280px; overflow-y: auto;
+    background: rgba(245,240,232,0.06); border-radius: 12px;
+    padding: 12px; font-size: clamp(0.75rem, 2.5vw, 0.85rem);
+    color: #A08050;
+  }
+  .process-log .step { margin: 4px 0; padding: 4px 8px; border-left: 2px solid #D4A854; }
+  .process-log .highlight { color: #D4A854; font-weight: bold; }
+
+  /* 进度条 */
+  .progress-bar {
+    width: 100%; height: 6px; background: rgba(212,168,84,0.2);
+    border-radius: 3px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; background: #D4A854; transition: width 0.3s; }
+
+  /* 结果复用六爻样式 */
+  .result-card {
+    width: 100%; background: linear-gradient(180deg, #F5F0E8 0%, #E8DCC8 100%);
+    border-radius: 16px; padding: 24px 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3); border: 3px solid #D4A854;
+    display: none;
+  }
+  .result-card.show { display: block; }
+
+  .gua-name { font-size: clamp(1.3rem, 4.5vw, 1.6rem); color: #8B0000; text-align: center; margin-bottom: 4px; }
+  .gua-subtitle { font-size: clamp(0.8rem, 2.5vw, 0.9rem); color: #A08050; text-align: center; margin-bottom: 12px; }
+  .gua-section { margin: 12px 0; }
+  .gua-section h4 { color: #8B0000; font-size: clamp(0.9rem, 3vw, 1rem); margin-bottom: 4px; }
+  .gua-section p { font-size: clamp(0.85rem, 2.8vw, 0.95rem); line-height: 1.7; color: #5C3A1E; }
+  .gua-section .original { font-size: clamp(0.8rem, 2.5vw, 0.9rem); color: #8B6914; margin-bottom: 4px; }
+  .changing-note { background: rgba(196,30,26,0.1); padding: 12px; border-radius: 8px; border-left: 4px solid #C41E1A; margin: 12px 0; }
+  .changing-note p { font-size: clamp(0.8rem, 2.5vw, 0.9rem); color: #8B0000; }
+
+  .line-result {
+    display: flex; gap: 12px; align-items: center; justify-content: center;
+    padding: 8px; margin: 4px 0; font-size: clamp(1rem, 3.5vw, 1.2rem);
+  }
+  .line-yang { color: #D4A854; }
+  .line-yin { color: #808080; }
+  .line-changing { color: #C41E1A; }
+
+  .btn {
+    background: linear-gradient(180deg, #C41E1A, #8B0000); color: #F5F0E8;
+    border: 2px solid #D4A854; border-radius: 50px; padding: 14px 48px;
+    font-size: clamp(1rem, 3.5vw, 1.2rem); font-family: inherit; letter-spacing: 0.1em;
+    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    min-height: 50px; min-width: 160px;
+    box-shadow: 0 4px 16px rgba(196,30,26,0.4);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .btn:active { transform: scale(0.95); box-shadow: 0 2px 8px rgba(196,30,26,0.3); }
+  .btn:disabled { opacity: 0.5; pointer-events: none; }
+  .btn-fast {
+    background: transparent; color: #D4A854; border: 1px solid #D4A854;
+    font-size: clamp(0.85rem, 2.8vw, 0.95rem); padding: 10px 28px;
+    min-height: 44px; margin-left: 8px;
+  }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1 class="title">易经卜卦</h1>
+  <p class="subtitle">大衍之数五十，其用四十有九</p>
+
+  <div class="stalks-container" id="stalksVis"></div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+  <div class="process-log" id="processLog">
+    <div class="step">分而为二以象两，挂一以象三，揲之以四以象四时，归奇于扐以象闰。</div>
+    <div class="step">等待起卦...</div>
+  </div>
+
+  <div class="result-card" id="resultCard"></div>
+
+  <div class="btn-row">
+    <button class="btn" id="startBtn" onclick="startDivination()">🌿 起卦（逐步）</button>
+    <button class="btn btn-fast" id="fastBtn" onclick="fastDivination()">快速起卦</button>
+  </div>
+  <button class="btn btn-fast" id="resetBtn" onclick="resetDivination()" style="display:none">重新起卦</button>
+</div>
+
+<script src="data.js"></script>
+<script src="shishi.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
